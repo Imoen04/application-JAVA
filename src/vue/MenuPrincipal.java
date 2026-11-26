@@ -65,10 +65,13 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 		JMenuItem mE2 = new JMenuItem("Ajout Medicaments");
 		mE2.addActionListener(this);
 		mMedicaments.add(mE2);
+		JMenuItem mE3 = new JMenuItem("Medicament par famille");
+		mE3.addActionListener(this);
+		mMedicaments.add(mE3);
 
 		mVisites = new JMenu("Visites");
 		JMenuItem mA1 = new JMenuItem("Consultation Visite");
-		mE1.addActionListener(this); // installation d'un ecouteur d'action
+		mA1.addActionListener(this); // installation d'un ecouteur d'action
 		mVisites.add(mA1);
 		JMenuItem mA2 = new JMenuItem("Ajout Visite");
 		mA2.addActionListener(this);
@@ -94,6 +97,15 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 
 			} else if (ChoixOption.equals("Liste Medecins")) {
 				ouvrirFenetre(new JIFMedecinListeDic(this));
+
+			} else if (ChoixOption.equals("Consultation Medicament")) {
+				ouvrirFenetre(new JIFMedicamentListe(this));
+
+			} else if (ChoixOption.equals("Ajout Medicaments")) {
+				ouvrirFenetre(new JIFMedicamentAjout());
+
+			} else if (ChoixOption.equals("Medicament par famille")) {
+				ouvrirFenetre(new JIFMedicamentParFamille());
 			}
 
 		}
