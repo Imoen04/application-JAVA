@@ -1,91 +1,98 @@
 package vue;
 
+import modele.Medicament;
 import modele.dao.MedicamentDao;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import modele.Medicament;
-
 import java.util.ArrayList;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Medicaments d'une famille : on saisit le code famille puis Entree
- * (ou on clique sur "Rechercher") pour remplir le tableau.
+ * Medicaments d'une famille : on choisit la famille dans un menu deroulant
+ * et le tableau se remplit tout de suite avec les medicaments de cette famille.
  */
 public class JIFMedicamentParFamille extends JInternalFrame implements ActionListener {
 
 	private static final long serialVersionUID = 1L;
 
-	private JTextField JTfamille;
-	private JButton JBrechercher;
-	private JButton JBfermer;
-	private DefaultTableModel model;
-	private JTable table;
+	private JComboBox<String> menuFamilles;           // le menu deroulant (texte affiche : "CODE - libelle")
+	private ArrayList<String> codesFamilles;          // codes des familles, dans le meme ordre que le menu
+	private JButton boutonFermer;
+	private DefaultTableModel modeleTableau;          // les donnees du tableau (on y ajoute/supprime des lignes)
+	private JTable tableau;
 
 	public JIFMedicamentParFamille() {
 		setTitle("Médicament par famille");
 
-		JTfamille = new JTextField(12);
-		JTfamille.addActionListener(this);          // touche Entree
-		JBrechercher = new JButton("Rechercher");
-		JBrechercher.addActionListener(this);
+		// remplissage du menu deroulant avec les familles de la base
+		menuFamilles = new JComboBox<String>();
+		codesFamilles = new ArrayList<String>();
+		menuFamilles.addItem("-- Choisir une famille --");   // premier choix : aucune famille
+		codesFamilles.add("");
+		for (String[] uneFamille : MedicamentDao.retournerFamilles()) {
+			codesFamilles.add(uneFamille[0]);
+			menuFamilles.addItem(uneFamille[0] + " - " + uneFamille[1]);
+		}
+		// largeur fixe : sinon le menu prend la largeur du libelle le plus long et deborde de la fenetre
+		menuFamilles.setPreferredSize(new Dimension(300, 25));
+		menuFamilles.addActionListener(this);   // declenche actionPerformed a chaque choix
 
-		JPanel pHaut = new JPanel();
-		pHaut.add(new JLabel("Famille"));
-		pHaut.add(JTfamille);
-		pHaut.add(JBrechercher);
+		// partie haute : "Famille" + menu deroulant
+		JPanel panneauHaut = new JPanel();
+		panneauHaut.add(new JLabel("Famille"));
+		panneauHaut.add(menuFamilles);
 
-		String[] colonnes = { "Dépôt légal", "Nom commercial", "Composition", "Effets", "Contre indications" };
-		model = new DefaultTableModel(colonnes, 0) {
+		// partie centrale : le tableau (vide au depart), cellules non modifiables
+		String[] nomsColonnes = { "Dépôt légal", "Nom commercial", "Composition", "Effets", "Contre indications" };
+		modeleTableau = new DefaultTableModel(nomsColonnes, 0) {
 			private static final long serialVersionUID = 1L;
 			@Override
-			public boolean isCellEditable(int row, int col) {
+			public boolean isCellEditable(int ligne, int colonne) {
 				return false;
 			}
 		};
-		table = new JTable(model);
-		JScrollPane scroll = new JScrollPane(table);
-		scroll.setPreferredSize(new Dimension(440, 200));
+		tableau = new JTable(modeleTableau);
+		JScrollPane zoneDefilement = new JScrollPane(tableau);
+		zoneDefilement.setPreferredSize(new Dimension(440, 200));
 
-		JBfermer = new JButton("FERMER");
-		JBfermer.addActionListener(this);
-		JPanel pBas = new JPanel();
-		pBas.add(JBfermer);
+		// partie basse : bouton FERMER
+		boutonFermer = new JButton("FERMER");
+		boutonFermer.addActionListener(this);
+		JPanel panneauBas = new JPanel();
+		panneauBas.add(boutonFermer);
 
-		getContentPane().add(pHaut, BorderLayout.NORTH);
-		getContentPane().add(scroll, BorderLayout.CENTER);
-		getContentPane().add(pBas, BorderLayout.SOUTH);
+		getContentPane().add(panneauHaut, BorderLayout.NORTH);
+		getContentPane().add(zoneDefilement, BorderLayout.CENTER);
+		getContentPane().add(panneauBas, BorderLayout.SOUTH);
 	}
 
 	@Override
-	public void actionPerformed(ActionEvent e) {
-		Object source = e.getSource();
-		if (source == JBfermer) {
+	public void actionPerformed(ActionEvent evenement) {
+		Object source = evenement.getSource();
+		if (source == boutonFermer) {
 			dispose();
-		} else if (source == JBrechercher || source == JTfamille) {
-			String code = JTfamille.getText().trim();
-			model.setRowCount(0);
-			if (MedicamentDao.libelleFamille(code) == null) {
-				JOptionPane.showMessageDialog(this, "Code famille inconnu : " + code,
-						"Erreur", JOptionPane.WARNING_MESSAGE);
-				return;
+		} else if (source == menuFamilles) {
+			modeleTableau.setRowCount(0);   // on vide le tableau avant de le remplir
+			// la position choisie dans le menu = la position du code dans codesFamilles
+			String codeFamille = codesFamilles.get(menuFamilles.getSelectedIndex());
+			if (codeFamille.isEmpty()) {
+				return;   // "-- Choisir une famille --" : tableau laisse vide
 			}
-			ArrayList<Medicament> lesMedicaments = MedicamentDao.retournerMedicamentsParFamille(code);
-			for (Medicament m : lesMedicaments) {
-				model.addRow(new Object[] { m.getDepotLegal(), m.getNomCommercial(),
-						m.getComposition(), m.getEffets(), m.getContreIndic() });
+			ArrayList<Medicament> lesMedicaments = MedicamentDao.retournerMedicamentsParFamille(codeFamille);
+			for (Medicament unMedicament : lesMedicaments) {
+				modeleTableau.addRow(new Object[] { unMedicament.getDepotLegal(), unMedicament.getNomCommercial(),
+						unMedicament.getComposition(), unMedicament.getEffets(), unMedicament.getContreIndic() });
 			}
 		}
 	}

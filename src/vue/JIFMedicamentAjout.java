@@ -18,58 +18,62 @@ public class JIFMedicamentAjout extends JIFMedicament implements ActionListener 
 
 	private static final long serialVersionUID = 1L;
 
-	private JButton JBajouter;
+	private JButton boutonAjouter;
 
 	public JIFMedicamentAjout() {
 		super();
 		setTitle("Ajout d'un médicament");
 		setDefaultCloseOperation(HIDE_ON_CLOSE);
 
-		JTlibelleFamille.setEditable(false);
-		JTcodeFamille.addFocusListener(new FocusAdapter() {
+		// le libelle est calcule automatiquement, l'utilisateur ne le saisit pas
+		champLibelleFamille.setEditable(false);
+		champCodeFamille.addFocusListener(new FocusAdapter() {
 			@Override
-			public void focusLost(FocusEvent e) {
-				String lib = MedicamentDao.libelleFamille(JTcodeFamille.getText().trim());
-				JTlibelleFamille.setText(lib == null ? "" : lib);
+			public void focusLost(FocusEvent evenement) {   // appele quand on quitte le champ
+				String libelleFamille = MedicamentDao.libelleFamille(champCodeFamille.getText().trim());
+				champLibelleFamille.setText(libelleFamille == null ? "" : libelleFamille);
 			}
 		});
 
-		JBajouter = new JButton("AJOUTER");
-		JBajouter.addActionListener(this);
-		pBoutons.add(JBajouter);
+		boutonAjouter = new JButton("AJOUTER");
+		boutonAjouter.addActionListener(this);
+		panneauBoutons.add(boutonAjouter);
 	}
 
 	@Override
-	public void actionPerformed(ActionEvent e) {
-		if (e.getSource() != JBajouter) return;
+	public void actionPerformed(ActionEvent evenement) {
+		if (evenement.getSource() != boutonAjouter) return;
 
-		String depot = JTdepotLegal.getText().trim();
-		String nom = JTnomCommercial.getText().trim();
-		String codeFam = JTcodeFamille.getText().trim();
+		String depotLegal = champDepotLegal.getText().trim();
+		String nomCommercial = champNomCommercial.getText().trim();
+		String codeFamille = champCodeFamille.getText().trim();
 
-		if (depot.isEmpty() || nom.isEmpty() || codeFam.isEmpty()) {
+		// 1) champs obligatoires
+		if (depotLegal.isEmpty() || nomCommercial.isEmpty() || codeFamille.isEmpty()) {
 			JOptionPane.showMessageDialog(this,
 					"Dépôt légal, nom commercial et code famille sont obligatoires.",
 					"Champs manquants", JOptionPane.WARNING_MESSAGE);
 			return;
 		}
-		if (MedicamentDao.libelleFamille(codeFam) == null) {
-			JOptionPane.showMessageDialog(this, "Code famille inconnu : " + codeFam,
+		// 2) la famille doit exister
+		if (MedicamentDao.libelleFamille(codeFamille) == null) {
+			JOptionPane.showMessageDialog(this, "Code famille inconnu : " + codeFamille,
 					"Erreur", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
-		if (MedicamentDao.rechercher(depot) != null) {
+		// 3) le depot legal ne doit pas deja exister
+		if (MedicamentDao.rechercher(depotLegal) != null) {
 			JOptionPane.showMessageDialog(this, "Ce dépôt légal existe déjà.",
 					"Erreur", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 
-		int n = MedicamentDao.ajouter(depot, nom, codeFam,
-				JTcomposition.getText().trim(),
-				JTeffets.getText().trim(),
-				JTcontreIndic.getText().trim());
+		int nbLignesInserees = MedicamentDao.ajouter(depotLegal, nomCommercial, codeFamille,
+				zoneComposition.getText().trim(),
+				zoneEffets.getText().trim(),
+				zoneContreIndic.getText().trim());
 
-		if (n == 1) {
+		if (nbLignesInserees == 1) {
 			JOptionPane.showMessageDialog(this, "Médicament ajouté.");
 			viderText();
 		} else {

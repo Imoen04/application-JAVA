@@ -14,30 +14,31 @@ public class JIFMedicamentFiche extends JIFMedicament implements ActionListener 
 
 	private static final long serialVersionUID = 1L;
 
-	private JButton JBfermer;
+	private JButton boutonFermer;
 
 	public JIFMedicamentFiche(Medicament unMedicament) {
 		super();
 		setTitle("Fiche médicament");
 		remplirText(unMedicament);
 
-		JTdepotLegal.setEditable(false);
-		JTnomCommercial.setEditable(false);
-		JTcomposition.setEditable(false);
-		JTeffets.setEditable(false);
-		JTcontreIndic.setEditable(false);
-		JTcodeFamille.setEditable(false);
-		JTlibelleFamille.setEditable(false);
+		// fiche en consultation : on interdit la modification des champs
+		champDepotLegal.setEditable(false);
+		champNomCommercial.setEditable(false);
+		zoneComposition.setEditable(false);
+		zoneEffets.setEditable(false);
+		zoneContreIndic.setEditable(false);
+		champCodeFamille.setEditable(false);
+		champLibelleFamille.setEditable(false);
 
-		JBfermer = new JButton("FERMER");
-		JBfermer.addActionListener(this);
-		pBoutons.add(JBfermer);
+		boutonFermer = new JButton("FERMER");
+		boutonFermer.addActionListener(this);   // "this" ecoutera les clics sur le bouton
+		panneauBoutons.add(boutonFermer);
 	}
 
 	@Override
-	public void actionPerformed(ActionEvent e) {
-		if (e.getSource() == JBfermer) {
-			dispose();
+	public void actionPerformed(ActionEvent evenement) {
+		if (evenement.getSource() == boutonFermer) {
+			dispose();   // ferme et libere la fenetre
 		}
 	}
 }

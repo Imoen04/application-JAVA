@@ -3,41 +3,32 @@ package modele.dao;
 import modele.Medicament;
 
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/**
- * DAO des medicaments (meme style que MedecinDao, via ConnexionMySql).
- * Table unique MEDICAMENT (d'apres medicament.csv) :
- * MED_DEPOTLEGAL, MED_NOMCOMMERCIAL, MED_COMPOSITION, MED_EFFETS, MED_CONTREINDIC,
- * MED_PRIXECHANTILLON, FAM_CODE, FAM_LIBELLE (la famille est stockee dans la meme table).
- */
 public class MedicamentDao {
 
-	// Requete de base : l'ordre des colonnes correspond au constructeur de Medicament
-	private static final String SELECT_MEDICAMENT =
+	private static final String REQUETE_MEDICAMENT =
 			"select MED_DEPOTLEGAL, MED_NOMCOMMERCIAL, MED_COMPOSITION, MED_EFFETS, MED_CONTREINDIC, "
 			+ "MED_PRIXECHANTILLON, FAM_CODE, FAM_LIBELLE "
-			+ "from MEDICAMENT where 1 = 1";
+			+ "from MEDICAMENT";
 
-	private static String echapper(String s) {
-		return s == null ? "" : s.replace("'", "''");
+	/** Double les apostrophes pour qu'elles ne cassent pas la requete SQL (ex : "l'aspirine"). */
+	private static String echapper(String texte) {
+		return texte == null ? "" : texte.replace("'", "''");
 	}
 
-	private static Medicament construire(ResultSet rs) throws SQLException {
-		return new Medicament(
-				rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-				rs.getString(5), rs.getFloat(6), rs.getString(7), rs.getString(8));
-	}
-
+	/** Retourne le medicament ayant ce depot legal, ou null s'il n'existe pas. */
 	public static Medicament rechercher(String depotLegal) {
 		Medicament unMedicament = null;
-		String requete = SELECT_MEDICAMENT + " and MED_DEPOTLEGAL = '" + echapper(depotLegal) + "'";
+		String requete = REQUETE_MEDICAMENT + " where MED_DEPOTLEGAL = '" + echapper(depotLegal) + "'";
 		ResultSet reqSelection = ConnexionMySql.execReqSelection(requete);
 		try {
 			if (reqSelection.next()) {
-				unMedicament = construire(reqSelection);
+				unMedicament = new Medicament(
+						reqSelection.getString(1), reqSelection.getString(2), reqSelection.getString(3),
+						reqSelection.getString(4), reqSelection.getString(5), reqSelection.getFloat(6),
+						reqSelection.getString(7), reqSelection.getString(8));
 			}
 		} catch (Exception e) {
 			System.out.println("erreur reqSelection.next() pour la requete - " + requete);
@@ -47,60 +38,88 @@ public class MedicamentDao {
 		return unMedicament;
 	}
 
+	/** Retourne tous les medicaments, tries par nom commercial. */
 	public static ArrayList<Medicament> retournerCollectionDesMedicaments() {
-		ArrayList<Medicament> collection = new ArrayList<Medicament>();
-		ResultSet reqSelection = ConnexionMySql.execReqSelection(SELECT_MEDICAMENT + " order by MED_NOMCOMMERCIAL");
+		ArrayList<Medicament> collectionDesMedicaments = new ArrayList<Medicament>();
+		ResultSet reqSelection = ConnexionMySql.execReqSelection(REQUETE_MEDICAMENT + " order by MED_NOMCOMMERCIAL");
 		try {
 			while (reqSelection.next()) {
-				collection.add(construire(reqSelection));
+				collectionDesMedicaments.add(new Medicament(
+						reqSelection.getString(1), reqSelection.getString(2), reqSelection.getString(3),
+						reqSelection.getString(4), reqSelection.getString(5), reqSelection.getFloat(6),
+						reqSelection.getString(7), reqSelection.getString(8)));
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("erreur retournerCollectionDesMedicaments()");
 		}
 		ConnexionMySql.fermerConnexionBd();
-		return collection;
+		return collectionDesMedicaments;
 	}
 
+	/** Meme chose sous forme de dictionnaire : cle = depot legal, valeur = medicament. */
 	public static HashMap<String, Medicament> retournerDictionnaireDesMedicaments() {
-		HashMap<String, Medicament> dicco = new HashMap<String, Medicament>();
-		for (Medicament m : retournerCollectionDesMedicaments()) {
-			dicco.put(m.getDepotLegal(), m);
+		HashMap<String, Medicament> dictionnaireDesMedicaments = new HashMap<String, Medicament>();
+		for (Medicament unMedicament : retournerCollectionDesMedicaments()) {
+			dictionnaireDesMedicaments.put(unMedicament.getDepotLegal(), unMedicament);
 		}
-		return dicco;
+		return dictionnaireDesMedicaments;
 	}
 
-	/** Medicaments d'une famille (code famille). */
+	/** Retourne les medicaments d'une famille (on donne le code famille, ex : "ABP"). */
 	public static ArrayList<Medicament> retournerMedicamentsParFamille(String codeFamille) {
-		ArrayList<Medicament> collection = new ArrayList<Medicament>();
+		ArrayList<Medicament> collectionDesMedicaments = new ArrayList<Medicament>();
 		ResultSet reqSelection = ConnexionMySql.execReqSelection(
-				SELECT_MEDICAMENT + " and FAM_CODE = '" + echapper(codeFamille) + "' order by MED_NOMCOMMERCIAL");
+				REQUETE_MEDICAMENT + " where FAM_CODE = '" + echapper(codeFamille) + "' order by MED_NOMCOMMERCIAL");
 		try {
 			while (reqSelection.next()) {
-				collection.add(construire(reqSelection));
+				collectionDesMedicaments.add(new Medicament(
+						reqSelection.getString(1), reqSelection.getString(2), reqSelection.getString(3),
+						reqSelection.getString(4), reqSelection.getString(5), reqSelection.getFloat(6),
+						reqSelection.getString(7), reqSelection.getString(8)));
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
 			System.out.println("erreur retournerMedicamentsParFamille()");
 		}
 		ConnexionMySql.fermerConnexionBd();
-		return collection;
+		return collectionDesMedicaments;
 	}
 
-	/** Libelle d'une famille, ou null si le code n'existe pas. */
+	/**
+	 * Retourne la liste des familles (sans doublon), triee par code.
+	 * Chaque element est un tableau de 2 cases : [0] = code famille, [1] = libelle.
+	 */
+	public static ArrayList<String[]> retournerFamilles() {
+		ArrayList<String[]> lesFamilles = new ArrayList<String[]>();
+		ResultSet reqSelection = ConnexionMySql.execReqSelection(
+				"select distinct FAM_CODE, FAM_LIBELLE from MEDICAMENT order by FAM_CODE");
+		try {
+			while (reqSelection.next()) {
+				lesFamilles.add(new String[] { reqSelection.getString(1), reqSelection.getString(2) });
+			}
+		} catch (Exception e) {
+			e.printStackTrace();
+			System.out.println("erreur retournerFamilles()");
+		}
+		ConnexionMySql.fermerConnexionBd();
+		return lesFamilles;
+	}
+
+	/** Libelle d'une famille, ou null si le code famille n'existe pas. */
 	public static String libelleFamille(String codeFamille) {
-		String libelle = null;
+		String libelleFamille = null;
 		ResultSet reqSelection = ConnexionMySql.execReqSelection(
 				"select FAM_LIBELLE from MEDICAMENT where FAM_CODE = '" + echapper(codeFamille) + "' limit 1");
 		try {
 			if (reqSelection.next()) {
-				libelle = reqSelection.getString(1);
+				libelleFamille = reqSelection.getString(1);
 			}
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
 		ConnexionMySql.fermerConnexionBd();
-		return libelle;
+		return libelleFamille;
 	}
 
 	/**
@@ -109,13 +128,13 @@ public class MedicamentDao {
 	 */
 	public static int ajouter(String depotLegal, String nomCommercial, String codeFamille,
 			String composition, String effets, String contreIndic) {
-		String libelle = libelleFamille(codeFamille);
-		int nb = ConnexionMySql.execReqMaj(
+		String libelleFamille = libelleFamille(codeFamille);
+		int nbLignesInserees = ConnexionMySql.execReqMaj(
 				"insert into MEDICAMENT (MED_DEPOTLEGAL, MED_NOMCOMMERCIAL, MED_COMPOSITION, MED_EFFETS, "
 				+ "MED_CONTREINDIC, FAM_CODE, FAM_LIBELLE) values ('" + echapper(depotLegal) + "','"
 				+ echapper(nomCommercial) + "','" + echapper(composition) + "','" + echapper(effets) + "','"
-				+ echapper(contreIndic) + "','" + echapper(codeFamille) + "','" + echapper(libelle) + "')");
+				+ echapper(contreIndic) + "','" + echapper(codeFamille) + "','" + echapper(libelleFamille) + "')");
 		ConnexionMySql.fermerConnexionBd();
-		return nb;
+		return nbLignesInserees;
 	}
 }

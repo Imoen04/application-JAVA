@@ -46,7 +46,7 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 		contentPane.add(desktopPane, BorderLayout.CENTER);
 
 		setTitle("GSB");
-		setSize(500, 400);
+		setSize(520, 520);
 
 		// Ajout d'une barre de menus a la fenetre
 		mbar = new JMenuBar();
@@ -77,9 +77,25 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 		mA2.addActionListener(this);
 		mVisites.add(mA2);
 
+		// menu Visiteurs : liste, ajout, stock et ajout d'echantillons
+		JMenu mVisiteurs = new JMenu("Visiteurs");
+		JMenuItem mV1 = new JMenuItem("Liste Visiteurs");
+		mV1.addActionListener(this);
+		mVisiteurs.add(mV1);
+		JMenuItem mV2 = new JMenuItem("Ajout Visiteur");
+		mV2.addActionListener(this);
+		mVisiteurs.add(mV2);
+		JMenuItem mV3 = new JMenuItem("Stock Echantillons");
+		mV3.addActionListener(this);
+		mVisiteurs.add(mV3);
+		JMenuItem mV4 = new JMenuItem("Ajout Echantillons");
+		mV4.addActionListener(this);
+		mVisiteurs.add(mV4);
+
 		mbar.add(mMedecins);
 		mbar.add(mMedicaments);
-		mbar.add(mVisites);
+		//mbar.add(mVisites);
+		mbar.add(mVisiteurs);
 		setJMenuBar(mbar);
 		this.setVisible(true);
 		this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -106,6 +122,18 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 
 			} else if (ChoixOption.equals("Medicament par famille")) {
 				ouvrirFenetre(new JIFMedicamentParFamille());
+
+			} else if (ChoixOption.equals("Liste Visiteurs")) {
+				ouvrirFenetre(new JIFVisiteurListe(this));
+
+			} else if (ChoixOption.equals("Ajout Visiteur")) {
+				ouvrirFenetre(new JIFVisiteurAjout());
+
+			} else if (ChoixOption.equals("Stock Echantillons")) {
+				ouvrirFenetre(new JIFVisiteurStock());
+
+			} else if (ChoixOption.equals("Ajout Echantillons")) {
+				ouvrirFenetre(new JIFVisiteurAjoutEchantillon());
 			}
 
 		}
@@ -120,7 +148,7 @@ public class MenuPrincipal extends JFrame implements ActionListener {
 		myJInternalFrame.setResizable(true);
 		myJInternalFrame.setMaximizable(true);
 		myJInternalFrame.setClosable(true);
-		myJInternalFrame.setSize(480, 380);
+		myJInternalFrame.setSize(500, 460);
 		desktopPane.add(myJInternalFrame);
 	}
 
